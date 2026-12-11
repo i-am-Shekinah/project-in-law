@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Calendar, Clock, Sparkles } from "lucide-react";
 import { getCompanionById } from "@/data/companions";
 import { OCCASION_OPTIONS, TIER_MAP, VENUE_OPTIONS } from "@/data/packages";
+import { getEffectiveBookingStatus } from "@/lib/booking-lifecycle";
 import {
   formatBookingDate,
   formatDuration,
@@ -30,7 +31,7 @@ export function UpcomingBookingCard({ booking }: { booking: Booking }) {
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Next Upcoming Engagement</span>
         </div>
-        <BookingStatusBadge status={booking.status} />
+        <BookingStatusBadge status={getEffectiveBookingStatus(booking)} />
       </div>
 
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">

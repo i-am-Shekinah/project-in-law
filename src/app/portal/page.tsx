@@ -12,6 +12,10 @@ import {
 import { getCompanionById } from "@/data/companions";
 import { OCCASION_OPTIONS } from "@/data/packages";
 import { useHydrated } from "@/hooks/use-hydrated";
+import {
+  getBookingDashboardMetrics,
+  getEffectiveBookingStatus,
+} from "@/lib/booking-lifecycle";
 import { formatNGN, formatShortDate } from "@/lib/formatters";
 import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -45,15 +49,7 @@ export default function PortalDashboardPage() {
     );
   }
 
-  const upcomingBookings = bookings.filter((b) => b.status === "confirmed");
-  const completedBookings = bookings.filter((b) => b.status === "completed");
-  const totalHoursBooked = bookings
-    .filter((b) => b.status !== "cancelled")
-    .reduce((sum, b) => sum + b.durationHours, 0);
-
-  const nextUpcoming = [...upcomingBookings].sort((a, b) =>
-    a.date.localeCompare(b.date)
-  )[0];
+  const metrics = getBookingDashboardMetrics(bookings);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -87,32 +83,32 @@ export default function PortalDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardStatCard
           label="Total Bookings"
-          value={bookings.length}
+          value={metrics.totalCount}
           hint="All simulated history"
           icon={Layers}
         />
         <DashboardStatCard
           label="Upcoming"
-          value={upcomingBookings.length}
-          hint="Confirmed appearances"
+          value={metrics.upcomingCount}
+          hint="Active & scheduled"
           icon={CalendarCheck}
         />
         <DashboardStatCard
           label="Completed"
-          value={completedBookings.length}
-          hint="Past holiday rescues"
+          value={metrics.completedCount}
+          hint="Elapsed & past rescues"
           icon={CheckCircle2}
         />
         <DashboardStatCard
           label="Total Hours Booked"
-          value={`${totalHoursBooked}h`}
+          value={`${metrics.totalHoursBooked}h`}
           hint="Active & completed hours"
           icon={Clock}
         />
       </div>
 
-      {nextUpcoming ? (
-        <UpcomingBookingCard booking={nextUpcoming} />
+      {metrics.nextUpcoming ? (
+        <UpcomingBookingCard booking={metrics.nextUpcoming} />
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-between gap-4 p-6 text-center sm:flex-row sm:text-left">
@@ -169,7 +165,9 @@ export default function PortalDashboardPage() {
                         <span className="font-mono text-xs font-semibold text-emerald-deep">
                           {booking.reference}
                         </span>
-                        <BookingStatusBadge status={booking.status} />
+                        <BookingStatusBadge
+                          status={getEffectiveBookingStatus(booking)}
+                        />
                       </div>
                       <p className="text-sm font-medium text-charcoal">
                         {companion?.name ?? booking.companionId} • {occasion}

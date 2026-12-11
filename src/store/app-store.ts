@@ -11,12 +11,18 @@ import {
   SEED_NOTIFICATIONS,
 } from "@/data/seed";
 import { STORAGE_KEYS } from "@/lib/constants";
+import { isBookingCancellable } from "@/lib/booking-lifecycle";
+import {
+  migrateAndValidatePersistedState,
+  PERSISTENCE_VERSION,
+} from "@/lib/persistence-schema";
 import { calculateBookingPricing } from "@/lib/pricing";
 import {
   resetDemoSessionKey,
   safeLocalStorage,
   touchDemoSession,
 } from "@/lib/storage";
+import { bookingConfirmationInputSchema } from "@/lib/validation";
 import type {
   Booking,
   BookingDraft,
@@ -118,15 +124,19 @@ export const useAppStore = create<AppState>()(
         }
 
         const companion = getCompanionById(state.draft.companionId);
-        if (
-          !companion ||
-          !state.draft.occasion ||
-          !state.draft.venuePreference ||
-          !state.draft.date ||
-          !state.draft.startTime ||
-          !state.draft.dressCode ||
-          state.draft.interactionPreferences.length === 0
-        ) {
+        const validated = bookingConfirmationInputSchema.safeParse({
+          companionId: state.draft.companionId,
+          occasion: state.draft.occasion,
+          venuePreference: state.draft.venuePreference,
+          date: state.draft.date,
+          startTime: state.draft.startTime,
+          durationHours: state.draft.durationHours,
+          addOnIds: state.draft.addOnIds,
+          dressCode: state.draft.dressCode,
+          interactionPreferences: state.draft.interactionPreferences,
+        });
+
+        if (!companion || !validated.success) {
           return null;
         }
 
@@ -153,7 +163,8 @@ export const useAppStore = create<AppState>()(
             startTime: state.draft.startTime,
             durationHours: state.draft.durationHours,
             venuePreference: state.draft.venuePreference as VenuePreference,
-            addOnIds: [...state.draft.addOnIds],
+            addOnIds: pricing.addOns.map((item) => item.id),
+            addOns: pricing.addOns,
             dressCode: state.draft.dressCode as DressCode,
             interactionPreferences: [...state.draft.interactionPreferences],
             hourlyRate: pricing.hourlyRate,
@@ -206,7 +217,7 @@ export const useAppStore = create<AppState>()(
       cancelBooking: (bookingId) => {
         const state = get();
         const target = state.bookings.find((item) => item.id === bookingId);
-        if (!target || target.status !== "confirmed") {
+        if (!target || !isBookingCancellable(target)) {
           return false;
         }
 
@@ -270,6 +281,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: STORAGE_KEYS.APP,
+      version: PERSISTENCE_VERSION,
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: (state) => ({
         customer: state.customer,
@@ -277,6 +289,15 @@ export const useAppStore = create<AppState>()(
         draft: state.draft,
         notifications: state.notifications,
       }),
+      migrate: (persistedState) =>
+        migrateAndValidatePersistedState(persistedState),
+      merge: (persistedState, currentState) => {
+        const validated = migrateAndValidatePersistedState(persistedState);
+        return {
+          ...currentState,
+          ...validated,
+        };
+      },
       onRehydrateStorage: () => (state) => {
         touchDemoSession(STORAGE_KEYS.DEMO_SESSION);
         state?.setHasHydrated(true);

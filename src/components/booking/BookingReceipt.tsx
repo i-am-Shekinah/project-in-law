@@ -1,6 +1,6 @@
-import { ADD_ON_MAP } from "@/data/addons";
 import { getCompanionById } from "@/data/companions";
 import { OCCASION_OPTIONS, TIER_MAP, VENUE_OPTIONS } from "@/data/packages";
+import { getEffectiveBookingStatus } from "@/lib/booking-lifecycle";
 import { BRAND } from "@/lib/constants";
 import {
   formatBookingDate,
@@ -8,8 +8,9 @@ import {
   formatNGN,
   formatTimeWAT,
 } from "@/lib/formatters";
+import { calculateBookingBreakdownFromRecord } from "@/lib/pricing";
 import type { Booking } from "@/types";
-import { Badge } from "@/components/ui/badge";
+import { BookingStatusBadge } from "@/components/portal/BookingStatusBadge";
 import { Separator } from "@/components/ui/separator";
 
 export function BookingReceipt({
@@ -26,7 +27,8 @@ export function BookingReceipt({
   const venueLabel =
     VENUE_OPTIONS.find((v) => v.id === booking.venuePreference)?.label ??
     booking.venuePreference;
-  const serviceSubtotal = booking.hourlyRate * booking.durationHours;
+  const breakdown = calculateBookingBreakdownFromRecord(booking);
+  const effectiveStatus = getEffectiveBookingStatus(booking);
 
   return (
     <div className="print-receipt rounded-xl border border-beige-muted bg-white p-6 shadow-xs sm:p-8 space-y-6">
@@ -51,17 +53,7 @@ export function BookingReceipt({
             {booking.reference}
           </p>
           <div>
-            <Badge
-              variant={
-                booking.status === "confirmed"
-                  ? "success"
-                  : booking.status === "cancelled"
-                    ? "burgundy"
-                    : "muted"
-              }
-            >
-              Fictional Status: {booking.status.toUpperCase()}
-            </Badge>
+            <BookingStatusBadge status={effectiveStatus} />
           </div>
         </div>
       </div>
@@ -131,29 +123,25 @@ export function BookingReceipt({
       <div className="space-y-2.5 text-sm">
         <div className="flex items-center justify-between">
           <span className="text-charcoal/85">
-            Companion Appearance ({formatNGN(booking.hourlyRate)} ×{" "}
-            {formatDuration(booking.durationHours)})
+            Companion Appearance ({formatNGN(breakdown.hourlyRate)} ×{" "}
+            {formatDuration(breakdown.durationHours)})
           </span>
           <span className="font-medium tabular-nums text-charcoal">
-            {formatNGN(serviceSubtotal)}
+            {formatNGN(breakdown.serviceSubtotal)}
           </span>
         </div>
 
-        {booking.addOnIds.length > 0 ? (
+        {breakdown.addOns.length > 0 ? (
           <div className="space-y-1.5 pl-3 border-l-2 border-neutral-soft">
-            {booking.addOnIds.map((id) => {
-              const addon = ADD_ON_MAP[id];
-              if (!addon) return null;
-              return (
-                <div
-                  key={id}
-                  className="flex items-center justify-between text-xs text-muted-foreground"
-                >
-                  <span>Add-on: {addon.name}</span>
-                  <span className="tabular-nums">{formatNGN(addon.price)}</span>
-                </div>
-              );
-            })}
+            {breakdown.addOns.map((addon) => (
+              <div
+                key={addon.id}
+                className="flex items-center justify-between text-xs text-muted-foreground"
+              >
+                <span>Add-on: {addon.name}</span>
+                <span className="tabular-nums">{formatNGN(addon.price)}</span>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -167,7 +155,7 @@ export function BookingReceipt({
             Simulated Invoice Total
           </span>
           <span className="font-serif text-2xl font-bold tabular-nums text-emerald-deep">
-            {formatNGN(booking.total)}
+            {formatNGN(breakdown.total)}
           </span>
         </div>
       </div>

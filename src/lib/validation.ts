@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  isValidCalendarDate,
+  isValidTimeString,
+  parseLagosDateTime,
+} from "./booking-lifecycle";
 import { getCurrentLagosMinutes, getTodayLagosDateString } from "./formatters";
 
 export const companionSelectionSchema = z.object({
@@ -27,13 +32,17 @@ export const scheduleSelectionSchema = z
   .object({
     date: z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a valid booking date.")
+      .refine((val) => isValidCalendarDate(val), {
+        message: "Please choose a valid calendar date.",
+      })
       .refine((val) => val >= getTodayLagosDateString(), {
         message: "Booking date cannot be in the past (Africa/Lagos time).",
       }),
     startTime: z
       .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Please enter a valid start time."),
+      .refine((val) => isValidTimeString(val), {
+        message: "Please enter a valid start time.",
+      }),
     durationHours: z
       .number()
       .int()
@@ -42,6 +51,9 @@ export const scheduleSelectionSchema = z
       }),
   })
   .superRefine((data, ctx) => {
+    const parsed = parseLagosDateTime(data.date, data.startTime);
+    if (!parsed) return;
+
     const today = getTodayLagosDateString();
     if (data.date === today) {
       const [hours, minutes] = data.startTime.split(":").map(Number);
@@ -81,6 +93,14 @@ export const experienceCustomisationSchema = z.object({
     )
     .min(1, "Select at least one interaction preference."),
 });
+
+export const bookingConfirmationInputSchema = z
+  .object({
+    ...companionSelectionSchema.shape,
+    ...occasionSelectionSchema.shape,
+    ...experienceCustomisationSchema.shape,
+  })
+  .and(scheduleSelectionSchema);
 
 export const customerProfileSchema = z.object({
   displayName: z

@@ -36,6 +36,18 @@ export const SEED_BOOKINGS: Booking[] = [
     durationHours: 6,
     venuePreference: "family-home",
     addOnIds: ["gift-presentation", "family-greetings"],
+    addOns: [
+      {
+        id: "gift-presentation",
+        name: "Premium Gift Presentation",
+        price: 15000,
+      },
+      {
+        id: "family-greetings",
+        name: "Professional Family Greetings",
+        price: 5000,
+      },
+    ],
     dressCode: "Traditional Attire",
     interactionPreferences: [
       "Speak respectfully to elders",
@@ -59,6 +71,18 @@ export const SEED_BOOKINGS: Booking[] = [
     durationHours: 3,
     venuePreference: "restaurant",
     addOnIds: ["father-in-law-impression", "engagement-rumours"],
+    addOns: [
+      {
+        id: "father-in-law-impression",
+        name: "Father-in-Law Impression Management",
+        price: 20000,
+      },
+      {
+        id: "engagement-rumours",
+        name: "Fake Engagement Rumours",
+        price: 25000,
+      },
+    ],
     dressCode: "Corporate Suit",
     interactionPreferences: [
       "Speak respectfully to elders",
@@ -82,6 +106,13 @@ export const SEED_BOOKINGS: Booking[] = [
     durationHours: 3,
     venuePreference: "church",
     addOnIds: ["family-greetings"],
+    addOns: [
+      {
+        id: "family-greetings",
+        name: "Professional Family Greetings",
+        price: 5000,
+      },
+    ],
     dressCode: "Traditional Attire",
     interactionPreferences: [
       "Speak respectfully to elders",
@@ -104,6 +135,13 @@ export const SEED_BOOKINGS: Booking[] = [
     durationHours: 1,
     venuePreference: "somewhere-dramatic",
     addOnIds: ["crypto-mastery"],
+    addOns: [
+      {
+        id: "crypto-mastery",
+        name: "Cryptocurrency Conversation Mastery",
+        price: 10000,
+      },
+    ],
     dressCode: "Smart Casual",
     interactionPreferences: ["Remain mysterious and sophisticated"],
     hourlyRate: 5000,

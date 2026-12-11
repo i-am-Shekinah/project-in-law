@@ -24,8 +24,10 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { CHRISTMAS_2026_DATE } from "@/lib/constants";
 import {
+  formatBookingDate,
   formatDuration,
   formatNGN,
+  formatTimeWAT,
   getTodayLagosDateString,
 } from "@/lib/formatters";
 import { calculateBookingPricing } from "@/lib/pricing";
@@ -706,9 +708,10 @@ export function BookingWizard({
 
                   <div className="grid gap-4 sm:grid-cols-2 border-t border-beige-muted pt-4">
                     <div>
-                      <p className="text-xs text-muted-foreground">Schedule</p>
+                      <p className="text-xs text-muted-foreground">Schedule (Africa/Lagos)</p>
                       <p className="font-medium text-charcoal">
-                        {draft.date} at {draft.startTime} WAT
+                        {formatBookingDate(draft.date)} at{" "}
+                        {formatTimeWAT(draft.startTime)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Duration: {formatDuration(draft.durationHours)}

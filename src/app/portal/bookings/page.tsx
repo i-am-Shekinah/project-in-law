@@ -6,15 +6,16 @@ import { ArrowRight, CalendarX, PlusCircle } from "lucide-react";
 import { getCompanionById } from "@/data/companions";
 import { OCCASION_OPTIONS } from "@/data/packages";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { getEffectiveBookingStatus } from "@/lib/booking-lifecycle";
 import { formatDuration, formatNGN, formatShortDate } from "@/lib/formatters";
 import { useAppStore } from "@/store/app-store";
-import type { BookingStatus } from "@/types";
+import type { EffectiveBookingStatus } from "@/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { BookingStatusBadge } from "@/components/portal/BookingStatusBadge";
 
-type FilterTab = "all" | "upcoming" | "completed" | "cancelled";
+type FilterTab = "all" | EffectiveBookingStatus;
 
 const TABS: Array<{ id: FilterTab; label: string }> = [
   { id: "all", label: "All" },
@@ -30,12 +31,7 @@ export default function PortalBookingsPage() {
 
   const filteredBookings = React.useMemo(() => {
     if (filter === "all") return bookings;
-    const statusMap: Record<Exclude<FilterTab, "all">, BookingStatus> = {
-      upcoming: "confirmed",
-      completed: "completed",
-      cancelled: "cancelled",
-    };
-    return bookings.filter((b) => b.status === statusMap[filter]);
+    return bookings.filter((b) => getEffectiveBookingStatus(b) === filter);
   }, [bookings, filter]);
 
   if (!hydrated) {
@@ -146,7 +142,9 @@ export default function PortalBookingsPage() {
                         {formatNGN(booking.total)}
                       </td>
                       <td className="px-5 py-4">
-                        <BookingStatusBadge status={booking.status} />
+                        <BookingStatusBadge
+                          status={getEffectiveBookingStatus(booking)}
+                        />
                       </td>
                       <td className="px-5 py-4 text-right">
                         <Link
@@ -178,7 +176,9 @@ export default function PortalBookingsPage() {
                     <span className="font-mono text-xs font-semibold text-emerald-deep">
                       {booking.reference}
                     </span>
-                    <BookingStatusBadge status={booking.status} />
+                    <BookingStatusBadge
+                      status={getEffectiveBookingStatus(booking)}
+                    />
                   </div>
                   <div>
                     <p className="font-serif text-lg font-semibold text-emerald-deep">

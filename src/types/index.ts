@@ -64,10 +64,18 @@ export type InteractionPreference =
 
 export type BookingStatus = "confirmed" | "completed" | "cancelled";
 
+export type EffectiveBookingStatus = "upcoming" | "completed" | "cancelled";
+
 export type AddOn = {
   id: string;
   name: string;
   description: string;
+  price: number;
+};
+
+export type BookingAddOnSnapshot = {
+  id: string;
+  name: string;
   price: number;
 };
 
@@ -94,6 +102,7 @@ export type Booking = {
   durationHours: number;
   venuePreference: VenuePreference;
   addOnIds: string[];
+  addOns: BookingAddOnSnapshot[];
   dressCode: DressCode;
   interactionPreferences: InteractionPreference[];
   hourlyRate: number;

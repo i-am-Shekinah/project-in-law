@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { TZDate } from "@date-fns/tz";
+import { isValidCalendarDate, isValidTimeString } from "./booking-lifecycle";
 import { LAGOS_TIMEZONE } from "./constants";
 
 const ngnFormatter = new Intl.NumberFormat("en-NG", {
@@ -15,26 +16,26 @@ export function formatNGN(amount: number): string {
 
 export function formatBookingDate(dateStr: string): string {
   if (!dateStr) return "Not selected";
+  if (!isValidCalendarDate(dateStr)) return "Invalid date";
   const [year, month, day] = dateStr.split("-").map(Number);
-  if (!year || !month || !day) return dateStr;
   const lagosDate = new TZDate(year, month - 1, day, 12, 0, 0, LAGOS_TIMEZONE);
   return format(lagosDate, "EEEE, d MMMM yyyy");
 }
 
 export function formatShortDate(dateStr: string): string {
   if (!dateStr) return "—";
+  if (!isValidCalendarDate(dateStr)) return "Invalid date";
   const [year, month, day] = dateStr.split("-").map(Number);
-  if (!year || !month || !day) return dateStr;
   const lagosDate = new TZDate(year, month - 1, day, 12, 0, 0, LAGOS_TIMEZONE);
   return format(lagosDate, "d MMM yyyy");
 }
 
 export function formatTimeWAT(timeStr: string): string {
   if (!timeStr) return "Not selected";
+  if (!isValidTimeString(timeStr)) return timeStr;
   const [hoursStr, minutesStr] = timeStr.split(":");
   const hours = Number(hoursStr);
   const minutes = Number(minutesStr);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return timeStr;
   const period = hours >= 12 ? "PM" : "AM";
   const displayHour = hours % 12 === 0 ? 12 : hours % 12;
   return `${displayHour}:${String(minutes).padStart(2, "0")} ${period} WAT`;

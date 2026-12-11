@@ -1,8 +1,12 @@
-import type { BookingStatus } from "@/types";
+import type { EffectiveBookingStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
 
-export function BookingStatusBadge({ status }: { status: BookingStatus }) {
-  if (status === "confirmed") {
+export function BookingStatusBadge({
+  status,
+}: {
+  status: EffectiveBookingStatus;
+}) {
+  if (status === "upcoming") {
     return <Badge variant="success">Upcoming (Fictional)</Badge>;
   }
   if (status === "completed") {

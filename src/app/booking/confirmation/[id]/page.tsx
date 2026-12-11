@@ -75,7 +75,7 @@ export default function BookingConfirmationPage() {
                   <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </div>
                 <div className="mt-4 flex justify-center">
-                  <Badge variant="gold">Simulated Confirmation • {booking.reference}</Badge>
+                  <Badge variant="gold-dark">Simulated Confirmation • {booking.reference}</Badge>
                 </div>
                 <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
                   Congratulations! Your family gathering has been upgraded.

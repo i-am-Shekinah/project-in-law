@@ -70,7 +70,7 @@ export function PortalSidebar() {
               </p>
             </div>
           </Link>
-          <Badge variant="gold" className="w-full justify-center py-1 text-[11px]">
+          <Badge variant="gold-dark" className="w-full justify-center py-1 text-[11px]">
             Demo Experience • Fictional Data
           </Badge>
         </div>

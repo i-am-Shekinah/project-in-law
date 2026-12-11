@@ -9,6 +9,7 @@ const badgeVariants = cva(
       variant: {
         default: "border-emerald-deep/20 bg-emerald-deep text-ivory",
         gold: "border-champagne/40 bg-champagne/15 text-emerald-deep",
+        "gold-dark": "border-champagne/45 bg-emerald-rich/80 text-champagne",
         ivory: "border-beige-muted bg-ivory text-charcoal",
         burgundy: "border-burgundy/30 bg-burgundy/10 text-burgundy",
         outline: "border-beige-muted bg-transparent text-charcoal",

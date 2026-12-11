@@ -169,7 +169,7 @@ export function PortalHeader() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <Badge variant="gold" className="w-full justify-center py-1 text-[11px]">
+              <Badge variant="gold-dark" className="w-full justify-center py-1 text-[11px]">
                 Demo Experience • Fictional Data
               </Badge>
               <PortalNavLinks onNavigate={() => setDrawerOpen(false)} />

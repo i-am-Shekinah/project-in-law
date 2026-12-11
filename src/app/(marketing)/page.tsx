@@ -303,7 +303,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="space-y-2">
-              <Badge variant="gold">Satirical Field Reports</Badge>
+              <Badge variant="gold-dark">Satirical Field Reports</Badge>
               <h2 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
                 Whispers From Fictional Living Rooms
               </h2>
@@ -466,7 +466,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl border border-champagne/50 bg-emerald-deep px-6 py-12 text-center text-ivory shadow-xl sm:px-12 sm:py-16">
           <div className="mx-auto max-w-2xl space-y-5">
-            <Badge variant="gold">Christmas 2026 Reservations Open (Simulated)</Badge>
+            <Badge variant="gold-dark">Christmas 2026 Reservations Open (Simulated)</Badge>
             <h2 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
               Silence that nosy auntie this Christmas.
             </h2>

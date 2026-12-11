@@ -7,6 +7,10 @@ import { ArrowLeft, Ban, Printer, SearchX } from "lucide-react";
 import { getCompanionById } from "@/data/companions";
 import { TIER_MAP } from "@/data/packages";
 import { useHydrated } from "@/hooks/use-hydrated";
+import {
+  getEffectiveBookingStatus,
+  isBookingCancellable,
+} from "@/lib/booking-lifecycle";
 import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -59,7 +63,8 @@ export default function PortalBookingDetailPage() {
   }
 
   const companion = getCompanionById(booking.companionId);
-  const canCancel = booking.status === "confirmed";
+  const canCancel = isBookingCancellable(booking);
+  const effectiveStatus = getEffectiveBookingStatus(booking);
 
   return (
     <div className="space-y-6">
@@ -111,7 +116,7 @@ export default function PortalBookingDetailPage() {
                 <h1 className="font-serif text-2xl font-bold text-emerald-deep">
                   {companion.name}
                 </h1>
-                <BookingStatusBadge status={booking.status} />
+                <BookingStatusBadge status={effectiveStatus} />
               </div>
               <p className="text-sm text-muted-foreground">
                 {companion.occupation} • {TIER_MAP[companion.tier].name}
