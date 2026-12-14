@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String         @id @default(cuid())
+  clerkUserId  String         @unique
+  email        String?
+  firstName    String?
+  lastName     String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  profile      Profile?
+  bookings     Booking[]
+  bookingDraft BookingDraft?
+  notifications Notification[]
+}
+
+model Profile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  displayName        String
+  preferredTier      String?
+  preferredDressCode String   @default("Traditional Attire")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id                          String         @id @default(cuid())
+  userId                      String
+  bookingReference            String         @unique
+  companionId                 String
+  companionNameSnapshot       String
+  companionOccupationSnapshot String
+  companionTierSnapshot       String
+  occasion                    String
+  venuePreference             String
+  bookingDate                 String
+  startTime                   String
+  durationHours               Int
+  dressCode                   String
+  interactionPreferences      Json
+  hourlyRateSnapshot          Int
+  addOnTotal                  Int
+  totalPrice                  Int
+  status                      String         @default("confirmed")
+  notes                       String?
+  idempotencyKey              String?
+  createdAt                   DateTime       @default(now())
+  updatedAt                   DateTime       @updatedAt
+  user                        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addOns                      BookingAddOn[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([userId, bookingDate])
+  @@index([userId, status])
+}
+
+model BookingAddOn {
+  id            String   @id @default(cuid())
+  bookingId     String
+  addOnId       String
+  nameSnapshot  String
+  priceSnapshot Int
+  createdAt     DateTime @default(now())
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, addOnId])
+  @@index([bookingId])
+}
+
+model BookingDraft {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  payload   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  category  String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}

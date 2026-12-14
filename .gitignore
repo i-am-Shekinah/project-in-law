@@ -62,3 +62,5 @@ temp/
 .Spotlight-V100
 .Trashes
 .clerk/
+src/generated/prisma/
+.neon
