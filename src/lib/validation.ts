@@ -131,3 +131,23 @@ export const resourceIdSchema = z
 export const notificationMarkReadSchema = z.object({
   notificationId: resourceIdSchema,
 });
+
+export const personalBookingCreateSchema = z
+  .object({
+    ...companionSelectionSchema.shape,
+    ...occasionSelectionSchema.shape,
+    ...experienceCustomisationSchema.shape,
+    notes: z
+      .string()
+      .trim()
+      .max(500, "Notes cannot exceed 500 characters.")
+      .optional()
+      .nullable(),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8, "Idempotency key must be at least 8 characters.")
+      .max(128, "Idempotency key is too long.")
+      .optional(),
+  })
+  .and(scheduleSelectionSchema);

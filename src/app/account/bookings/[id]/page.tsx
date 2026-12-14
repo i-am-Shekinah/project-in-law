@@ -3,10 +3,14 @@ import { ArrowLeft, SearchX } from "lucide-react";
 import { getCompanionById } from "@/data/companions";
 import { TIER_MAP } from "@/data/packages";
 import { loadProtectedAccount } from "@/lib/auth";
-import { getPersonalBookingEffectiveStatus } from "@/lib/account-lifecycle";
+import {
+  getPersonalBookingEffectiveStatus,
+  isPersonalBookingCancellable,
+} from "@/lib/account-lifecycle";
 import { getPersonalBookingById } from "@/lib/services/account-bookings";
 import { cn } from "@/lib/utils";
 import { AccountErrorState } from "@/components/account/AccountErrorState";
+import { CancelPersonalBookingButton } from "@/components/account/CancelPersonalBookingButton";
 import { PersonalBookingReceipt } from "@/components/account/PersonalBookingReceipt";
 import { PrintReceiptButton } from "@/components/account/PrintReceiptButton";
 import { CompanionPortrait } from "@/components/companions/CompanionCard";
@@ -66,6 +70,7 @@ export default async function PersonalAccountBookingDetailPage({
   const companion = getCompanionById(booking.companionId);
   const tierMeta = TIER_MAP[booking.companionTierSnapshot];
   const effectiveStatus = getPersonalBookingEffectiveStatus(booking);
+  const canCancel = isPersonalBookingCancellable(booking);
 
   return (
     <div className="space-y-6">
@@ -80,6 +85,12 @@ export default async function PersonalAccountBookingDetailPage({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <PrintReceiptButton />
+          {canCancel ? (
+            <CancelPersonalBookingButton
+              bookingId={booking.id}
+              bookingReference={booking.bookingReference}
+            />
+          ) : null}
         </div>
       </div>
 

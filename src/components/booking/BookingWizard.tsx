@@ -3,13 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import {
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
   Crown,
+  Lock,
+  LogIn,
   Sparkles,
+  UserPlus,
 } from "lucide-react";
 import { ADD_ONS } from "@/data/addons";
 import { COMPANIONS, getCompanionById } from "@/data/companions";
@@ -39,11 +43,13 @@ import {
 } from "@/lib/validation";
 import { useAppStore } from "@/store/app-store";
 import type {
+  BookingDraft,
   DressCode,
   InteractionPreference,
   Occasion,
   VenuePreference,
 } from "@/types";
+import type { PersonalBooking } from "@/types/account";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,19 +67,26 @@ export function BookingWizard({
   preselectedSlug?: string;
 }) {
   const router = useRouter();
+  const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
   const hydrated = useHydrated();
   const { toast } = useToast();
 
   const draft = useAppStore((s) => s.draft);
-  const isSubmitting = useAppStore((s) => s.isSubmittingBooking);
   const updateDraft = useAppStore((s) => s.updateDraft);
   const setDraftStep = useAppStore((s) => s.setDraftStep);
   const abandonDraft = useAppStore((s) => s.abandonDraft);
-  const confirmBooking = useAppStore((s) => s.confirmBooking);
 
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [notes, setNotes] = React.useState("");
   const [stepError, setStepError] = React.useState<string | null>(null);
   const [abandonDialogOpen, setAbandonDialogOpen] = React.useState(false);
   const appliedSlugRef = React.useRef<string | null>(null);
+  const syncedServerDraftRef = React.useRef(false);
+  const idempotencyKeyRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    idempotencyKeyRef.current = null;
+  }, [draft, notes]);
 
   React.useEffect(() => {
     if (!hydrated || !preselectedSlug) return;
@@ -88,6 +101,61 @@ export function BookingWizard({
       });
     }
   }, [hydrated, preselectedSlug, updateDraft]);
+
+  // Restore server-persisted draft across devices when signed in and local draft is empty
+  React.useEffect(() => {
+    if (!hydrated || !isAuthLoaded || !isSignedIn || syncedServerDraftRef.current) {
+      return;
+    }
+    syncedServerDraftRef.current = true;
+
+    const localHasProgress =
+      Boolean(draft.companionId) || draft.currentStep > 1 || Boolean(preselectedSlug);
+    if (localHasProgress) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch("/api/account/draft")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { draft?: { payload?: BookingDraft } | null } | null) => {
+        if (cancelled || !data?.draft?.payload) return;
+        updateDraft(data.draft.payload);
+      })
+      .catch(() => {
+        // Non-fatal: local wizard draft remains usable
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hydrated,
+    isAuthLoaded,
+    isSignedIn,
+    draft.companionId,
+    draft.currentStep,
+    preselectedSlug,
+    updateDraft,
+  ]);
+
+  // Debounced sync of active wizard draft to Neon for signed-in users
+  React.useEffect(() => {
+    if (!hydrated || !isAuthLoaded || !isSignedIn || isSubmitting) return;
+    if (!draft.companionId && draft.currentStep === 1) return;
+
+    const timer = window.setTimeout(() => {
+      fetch("/api/account/draft", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      }).catch(() => {
+        // Non-fatal background draft sync
+      });
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isAuthLoaded, isSignedIn, isSubmitting, draft]);
 
   const maxReachableStep = React.useMemo(() => {
     if (!draft.companionId) return 1;
@@ -185,9 +253,7 @@ export function BookingWizard({
     setDraftStep(draft.currentStep - 1);
   };
 
-  const handleConfirm = () => {
-    setStepError(null);
-
+  const validateAllStages = (): boolean => {
     const s1 = companionSelectionSchema.safeParse({ companionId: draft.companionId });
     const s2 = occasionSelectionSchema.safeParse({
       occasion: draft.occasion,
@@ -212,22 +278,95 @@ export function BookingWizard({
         (!s4.success && s4.error.issues[0]?.message) ||
         "Please complete all required booking steps.";
       setStepError(firstError);
+      return false;
+    }
+    return true;
+  };
+
+  const handleAuthRedirect = (targetPath: "/sign-in" | "/sign-up") => {
+    setStepError(null);
+    if (!validateAllStages()) return;
+    router.push(`${targetPath}?redirect_url=${encodeURIComponent("/book")}`);
+  };
+
+  const handleConfirm = async () => {
+    setStepError(null);
+    if (!validateAllStages()) return;
+
+    if (!isSignedIn) {
+      setStepError("Please sign in or create an account to confirm your booking.");
       return;
     }
 
-    const created = confirmBooking();
-    if (!created) {
-      setStepError("Unable to complete booking right now. Please try again.");
-      return;
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `bk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
 
-    toast({
-      title: "Christmas Happiness Secured (Simulated)",
-      description: `Reference ${created.reference} saved to your local portal.`,
-      variant: "success",
-    });
+    try {
+      const response = await fetch("/api/account/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companionId: draft.companionId,
+          occasion: draft.occasion,
+          venuePreference: draft.venuePreference,
+          date: draft.date,
+          startTime: draft.startTime,
+          durationHours: draft.durationHours,
+          addOnIds: draft.addOnIds,
+          dressCode: draft.dressCode,
+          interactionPreferences: draft.interactionPreferences,
+          notes: notes.trim() || undefined,
+          idempotencyKey: idempotencyKeyRef.current,
+        }),
+      });
 
-    router.push(`/booking/confirmation/${created.id}`);
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        booking?: PersonalBooking;
+      };
+
+      if (!response.ok || !payload.booking) {
+        const message =
+          payload.error ?? "Unable to complete booking right now. Please try again.";
+        setStepError(message);
+        toast({
+          title: "Booking could not be saved",
+          description: message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      idempotencyKeyRef.current = null;
+      abandonDraft();
+      setNotes("");
+
+      toast({
+        title: "Christmas Happiness Secured (Simulated)",
+        description: `Reference ${payload.booking.bookingReference} saved to your personal account.`,
+        variant: "success",
+      });
+
+      router.push(`/account/bookings/${payload.booking.id}`);
+    } catch {
+      const message =
+        "Unable to reach the concierge server right now. Your draft has been preserved.";
+      setStepError(message);
+      toast({
+        title: "Connection issue",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const toggleAddOn = (addOnId: string) => {
@@ -764,10 +903,51 @@ export function BookingWizard({
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="booking-notes">
+                    Optional Notes for Your Gentleman (Max 500 characters)
+                  </Label>
+                  <textarea
+                    id="booking-notes"
+                    rows={3}
+                    maxLength={500}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="e.g., Auntie Tosin asks about weddings early; please mention Q4 mergers gently."
+                    className="w-full rounded-md border border-beige-muted bg-white px-3 py-2 text-sm text-charcoal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne"
+                  />
+                </div>
+
                 <div className="rounded-lg border border-burgundy/30 bg-burgundy/5 p-4 text-xs leading-relaxed text-charcoal">
                   <strong className="text-burgundy">Fictional Confirmation Disclaimer:</strong>{" "}
-                  No payment will be requested or charged, and no real companion will be dispatched. Clicking below records a fictional demo booking inside your browser.
+                  No payment will be requested or charged, and no real companion will be dispatched.{" "}
+                  {isSignedIn
+                    ? "Confirming saves this simulated booking and its pricing snapshot to your Personal Account."
+                    : "Sign in or create an account below to save this simulated booking to your Personal Account."}
                 </div>
+
+                {isAuthLoaded && !isSignedIn ? (
+                  <div className="rounded-xl border border-champagne/60 bg-emerald-deep p-5 text-ivory shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <Lock className="mt-0.5 h-5 w-5 shrink-0 text-champagne" aria-hidden="true" />
+                      <div className="space-y-1">
+                        <h3 className="font-serif text-lg font-semibold">
+                          Sign In Required to Confirm
+                        </h3>
+                        <p className="text-xs leading-relaxed text-ivory/80">
+                          Your 5-stage configuration is preserved. Sign in or create a free account to save this booking and access your receipt across devices — or{" "}
+                          <Link
+                            href="/portal"
+                            className="font-medium text-champagne underline underline-offset-4"
+                          >
+                            visit the public Demo Portal
+                          </Link>{" "}
+                          without logging in.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -787,6 +967,31 @@ export function BookingWizard({
                   <span>Continue</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
+              ) : !isAuthLoaded ? (
+                <Button type="button" variant="gold" size="lg" disabled>
+                  <span>Checking Account...</span>
+                </Button>
+              ) : !isSignedIn ? (
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => handleAuthRedirect("/sign-in")}
+                  >
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <span>Sign In to Confirm</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="gold"
+                    size="lg"
+                    onClick={() => handleAuthRedirect("/sign-up")}
+                  >
+                    <UserPlus className="h-4 w-4" aria-hidden="true" />
+                    <span>Create Account</span>
+                  </Button>
+                </div>
               ) : (
                 <Button
                   type="button"
@@ -798,8 +1003,8 @@ export function BookingWizard({
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {isSubmitting
-                      ? "Assigning Gentleman..."
-                      : "Secure My Christmas Happiness"}
+                      ? "Saving Booking..."
+                      : "Confirm & Save to My Account"}
                   </span>
                 </Button>
               )}
@@ -824,7 +1029,11 @@ export function BookingWizard({
         cancelLabel="Keep Editing"
         onConfirm={() => {
           abandonDraft();
+          setNotes("");
           setStepError(null);
+          if (isSignedIn) {
+            fetch("/api/account/draft", { method: "DELETE" }).catch(() => {});
+          }
           toast({
             title: "Booking draft cleared",
             description: "You can configure a fresh fictional companion anytime.",
