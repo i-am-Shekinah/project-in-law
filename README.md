@@ -156,8 +156,8 @@ Simulated Total  = Service Subtotal + Add-ons Subtotal
 
 ### Prerequisites
 
-- **Node.js:** v22+ recommended
-- **pnpm:** v12+ (or Corepack enabled)
+- **Node.js:** v22+ recommended (matches CI)
+- **pnpm:** v10+ (tested with pnpm v10 in CI; compatible with lockfile v9)
 
 ### Installation
 
