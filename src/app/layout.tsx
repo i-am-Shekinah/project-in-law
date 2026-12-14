@@ -1,3 +1,5 @@
+import { ClerkProvider } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
@@ -34,7 +36,21 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
       <body className="min-h-screen bg-ivory text-charcoal font-sans">
-        <ToastProvider>{children}</ToastProvider>
+        <ClerkProvider
+          appearance={{
+            theme: shadcn,
+            variables: {
+              colorPrimary: "#102B25",
+              colorBackground: "#FFFFFF",
+              colorForeground: "#242622",
+              colorRing: "#C5A46D",
+              borderRadius: "0.5rem",
+              fontFamily: "var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif",
+            },
+          }}
+        >
+          <ToastProvider>{children}</ToastProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

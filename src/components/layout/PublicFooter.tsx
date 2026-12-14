@@ -64,8 +64,13 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/account" className="hover:text-champagne transition-colors">
+                  Personal Account
+                </Link>
+              </li>
+              <li>
                 <Link href="/portal" className="hover:text-champagne transition-colors">
-                  Client Portal (Demo)
+                  Demo Portal (No Login)
                 </Link>
               </li>
               <li>

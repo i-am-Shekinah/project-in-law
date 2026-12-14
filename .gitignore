@@ -61,3 +61,4 @@ temp/
 # OS-generated files
 .Spotlight-V100
 .Trashes
+.clerk/

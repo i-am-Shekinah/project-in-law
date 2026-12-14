@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Show, UserButton } from "@clerk/nextjs";
 import { Menu, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,7 +13,7 @@ const NAV_LINKS = [
   { href: "/companions", label: "Companions" },
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/faq", label: "FAQ" },
-  { href: "/portal", label: "Client Portal" },
+  { href: "/portal", label: "Demo Portal" },
 ];
 
 export function PublicNavbar() {
@@ -75,7 +76,43 @@ export function PublicNavbar() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <Show when="signed-out">
+            <Link
+              href="/sign-in"
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/sign-up"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              Create Account
+            </Link>
+          </Show>
+
+          <Show when="signed-in">
+            <Link
+              href="/account"
+              className={cn(
+                buttonVariants({
+                  variant: pathname.startsWith("/account") ? "gold" : "outline",
+                  size: "sm",
+                })
+              )}
+            >
+              My Account
+            </Link>
+            <UserButton
+              appearance={{
+                elements: {
+                  avatarBox: "h-9 w-9 ring-1 ring-champagne/60",
+                },
+              }}
+            />
+          </Show>
+
           <Link
             href="/book"
             className={cn(buttonVariants({ variant: "default", size: "default" }))}
@@ -126,7 +163,45 @@ export function PublicNavbar() {
                 </Link>
               );
             })}
-            <div className="mt-3 pt-3 border-t border-beige-muted">
+            <div className="mt-3 space-y-2.5 border-t border-beige-muted pt-3">
+              <Show when="signed-out">
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/sign-in"
+                    onClick={() => setOpenPathname(null)}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "default" }),
+                      "w-full"
+                    )}
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/sign-up"
+                    onClick={() => setOpenPathname(null)}
+                    className={cn(
+                      buttonVariants({ variant: "gold", size: "default" }),
+                      "w-full"
+                    )}
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </Show>
+
+              <Show when="signed-in">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-beige-muted bg-white px-3 py-2">
+                  <Link
+                    href="/account"
+                    onClick={() => setOpenPathname(null)}
+                    className="text-sm font-semibold text-emerald-deep hover:underline"
+                  >
+                    My Account
+                  </Link>
+                  <UserButton showName />
+                </div>
+              </Show>
+
               <Link
                 href="/book"
                 onClick={() => setOpenPathname(null)}
