@@ -1,6 +1,17 @@
+import dns from "node:dns";
+import net from "node:net";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
+
+// Prefer IPv4 and raise Happy Eyeballs per-attempt timeout above cross-region RTT (>250ms)
+// so Node 22+ does not abort valid IPv4 connections before SYN-ACK arrives.
+if (typeof dns.setDefaultResultOrder === "function") {
+  dns.setDefaultResultOrder("ipv4first");
+}
+if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
+  net.setDefaultAutoSelectFamilyAttemptTimeout(3000);
+}
 
 export class DatabaseConfigurationError extends Error {
   constructor(message = "Database connection string is not configured.") {
@@ -30,9 +41,9 @@ function createPrismaClient(): PrismaClient {
     globalForPrisma.pgPool ??
     new Pool({
       connectionString,
-      max: 10,
+      max: 5,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 25_000,
     });
 
   if (process.env.NODE_ENV !== "production") {
@@ -55,4 +66,22 @@ export function getDb(): PrismaClient {
     globalForPrisma.prisma = createPrismaClient();
   }
   return globalForPrisma.prisma;
+}
+
+/**
+ * Disconnects and clears the cached Prisma/pg singletons so subsequent calls
+ * to `getDb()` cleanly initialize a fresh pool.
+ */
+export async function disconnectDb(): Promise<void> {
+  const prisma = globalForPrisma.prisma;
+  const pool = globalForPrisma.pgPool;
+  globalForPrisma.prisma = undefined;
+  globalForPrisma.pgPool = undefined;
+
+  if (prisma) {
+    await prisma.$disconnect();
+  }
+  if (pool) {
+    await pool.end().catch(() => {});
+  }
 }

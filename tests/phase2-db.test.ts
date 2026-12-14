@@ -7,7 +7,7 @@ import {
   UnauthenticatedError,
   type SyncUserDbClient,
 } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { disconnectDb, getDb } from "@/lib/db";
 import { handleClerkWebhookEvent } from "@/lib/services/clerk-webhook";
 
 config({ path: ".env.local", quiet: true });
@@ -187,7 +187,7 @@ describe.skipIf(!hasDatabaseUrl)(
   "Phase 2 Neon PostgreSQL connectivity & persistence round-trip",
   () => {
     afterAll(async () => {
-      await getDb().$disconnect();
+      await disconnectDb();
     });
 
     it(
@@ -313,7 +313,7 @@ describe.skipIf(!hasDatabaseUrl)(
         await db.user.deleteMany({ where: { clerkUserId: clerkId } });
       }
     },
-    30_000
+    60_000
     );
   }
 );

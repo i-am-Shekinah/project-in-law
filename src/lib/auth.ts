@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
+import { DatabaseUnavailableError } from "@/lib/services/account-errors";
 import type {
   AuthenticatedAccountUser,
   PersonalProfile,
@@ -229,11 +230,17 @@ export async function getOrCreateUser(): Promise<AuthenticatedAccountUser> {
     throw new UnauthenticatedError();
   }
 
-  const db = getDb();
-  const existing = await db.user.findUnique({
-    where: { clerkUserId: userId },
-    include: { profile: true },
-  });
+  let db: PrismaClient;
+  let existing;
+  try {
+    db = getDb();
+    existing = await db.user.findUnique({
+      where: { clerkUserId: userId },
+      include: { profile: true },
+    });
+  } catch {
+    throw new DatabaseUnavailableError();
+  }
 
   if (existing && existing.profile) {
     return {
@@ -254,14 +261,46 @@ export async function getOrCreateUser(): Promise<AuthenticatedAccountUser> {
     clerkUser.emailAddresses[0]?.emailAddress ??
     null;
 
-  return syncUserFromIdentity(
-    {
-      clerkUserId: userId,
-      email: primaryEmail,
-      firstName: clerkUser.firstName ?? null,
-      lastName: clerkUser.lastName ?? null,
-      username: clerkUser.username ?? null,
-    },
-    db
-  );
+  try {
+    return await syncUserFromIdentity(
+      {
+        clerkUserId: userId,
+        email: primaryEmail,
+        firstName: clerkUser.firstName ?? null,
+        lastName: clerkUser.lastName ?? null,
+        username: clerkUser.username ?? null,
+      },
+      db
+    );
+  } catch (error) {
+    if (error instanceof UnauthenticatedError) {
+      throw error;
+    }
+    throw new DatabaseUnavailableError();
+  }
+}
+
+export type ProtectedAccountLoadResult =
+  | { ok: true; account: AuthenticatedAccountUser }
+  | { ok: false; error: string };
+
+/**
+ * Enforces Clerk authentication on Server Component pages (`auth.protect()`)
+ * and resolves the database-backed user without falling back to demo data.
+ */
+export async function loadProtectedAccount(): Promise<ProtectedAccountLoadResult> {
+  await auth.protect();
+
+  try {
+    const account = await getOrCreateUser();
+    return { ok: true, account };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to load your personal account right now.",
+    };
+  }
 }

@@ -119,3 +119,15 @@ export const customerProfileSchema = z.object({
     "Custom Formal Wear",
   ]),
 });
+
+export const personalProfileUpdateSchema = customerProfileSchema;
+
+export const resourceIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Identifier is required.")
+  .max(128, "Identifier is too long.");
+
+export const notificationMarkReadSchema = z.object({
+  notificationId: resourceIdSchema,
+});
